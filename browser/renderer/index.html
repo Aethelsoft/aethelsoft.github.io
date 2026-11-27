@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aethelsoft</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="tabstrip">
+    <div id="tabs"></div>
+    <button id="newtab" title="New tab (Ctrl+T)">+</button>
+  </div>
+
+  <div id="toolbar">
+    <button id="ext" title="Extensions">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+    </button>
+    <button id="back" title="Back">←</button>
+    <button id="forward" title="Forward">→</button>
+    <input id="address" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address">
+    <button id="reload" title="Refresh">⟳</button>
+    <button id="more" title="More options">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+    <span class="gap"></span>
+    <button id="incog" title="New private tab (Ctrl+Shift+N)">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M5.5 12 7 5.5h10L18.5 12"/><circle cx="8" cy="17" r="2.5"/><circle cx="16" cy="17" r="2.5"/><path d="M10.5 17h3"/></svg>
+    </button>
+    <button id="aitools" title="AI tools (Ctrl+Shift+K)">✦ AI tools</button>
+    <button id="account" title="Account">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    </button>
+  </div>
+
+  <!-- AI tools: opens on the right only when asked, and closes again -->
+  <aside id="panel" class="hidden">
+    <section class="section">
+      <header>
+        <span class="brand">✦ Aethelsoft AI</span>
+        <div class="modes" role="group" aria-label="Mode">
+          <button type="button" data-mode="ask" class="on" title="Read-only: summarize and answer questions">Ask</button>
+          <button type="button" data-mode="agent" title="Can scroll, click, type and navigate (asks first)">Agent</button>
+        </div>
+        <button id="reset" title="New chat">↺</button>
+        <button id="gear" title="Settings">⚙</button>
+        <button id="close-panel" title="Close">×</button>
+      </header>
+
+      <div id="chips">
+        <button type="button" class="chip" data-q="Summarize this page in a few bullet points.">Summarize</button>
+        <button type="button" class="chip" data-q="What are the key facts and takeaways on this page?">Key points</button>
+        <button type="button" class="chip" data-q="Explain this page in simple terms.">Explain simply</button>
+      </div>
+
+      <div id="messages" aria-live="polite"></div>
+
+      <form id="composer">
+        <textarea id="prompt" rows="2" placeholder="Ask about this page…"></textarea>
+        <div class="row">
+          <button id="send" type="submit">Send</button>
+          <button id="stop" type="button" hidden>Stop</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="settings" hidden>
+      <h2>Settings</h2>
+      <label>Anthropic API key
+        <input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…">
+      </label>
+      <p id="s-keynote" class="note"></p>
+      <p class="note">Aethelsoft AI is powered by Claude from Anthropic, which is why it needs an Anthropic API key.</p>
+      <label>Model
+        <input id="s-model" type="text" spellcheck="false">
+      </label>
+      <label class="check">
+        <input id="s-auto" type="checkbox">
+        <span>Auto-approve agent actions (not recommended)</span>
+      </label>
+      <div class="row">
+        <button id="s-save" type="button">Save</button>
+        <button id="s-clear" type="button" class="ghost">Remove saved key</button>
+        <button id="s-close" type="button" class="ghost">Close</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

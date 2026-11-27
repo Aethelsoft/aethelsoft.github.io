@@ -1,0 +1,3 @@
+Who are you?
+Explain recursion simply.
+Write a JavaScript function to check for a palindrome.

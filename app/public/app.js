@@ -1,0 +1,278 @@
+const $ = (s) => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (v !== false && v != null) el[k] = v;
+  }
+  el.append(...kids.flat().filter((x) => x != null && x !== false));
+  return el;
+};
+
+/* ---------------- storage (all in this browser; every access guarded) ---------------- */
+const load = (k, d) => { try { const v = localStorage.getItem('aq.' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('aq.' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
+
+const S = {
+  profile: load('profile', { name: '', about: '' }),
+  avatar: load('avatar', { color: '#8a8a8a' }),
+  theme: load('theme', 'dark'),
+  location: load('location', ''),
+  memory: load('memory', ''),
+  skills: load('skills', [
+    { text: 'Explain things simply, like to a smart beginner', on: false },
+    { text: 'Keep answers short and to the point', on: false },
+    { text: 'Think step by step and show the steps', on: false },
+    { text: 'Use a friendly, upbeat tone', on: false },
+  ]),
+  treasures: load('treasures', []),
+  activeTreasure: load('active', -1),
+  projects: load('projects', []),          // {name, instructions}
+  activeProject: load('activeProject', -1),
+  chats: load('chats', []),     // {id, title, time, messages:[{role,content}]}
+  code: false,
+};
+let cur = null;                  // current chat object
+let busy = false;
+
+/* ---------------- theme & brand ---------------- */
+function paint() {
+  document.documentElement.dataset.theme = S.theme;
+  document.documentElement.style.setProperty('--accent-user', S.avatar.color);
+  const d = $('#brand-dot');
+  if (S.avatar.color === '#8a6a3f') S.avatar.color = '#555555'; // old brown default -> grey
+  d.style.background = S.avatar.color; d.style.borderColor = S.avatar.color;
+  d.textContent = (S.profile.name || 'A').trim().charAt(0).toUpperCase();
+  $('#me-name').textContent = S.profile.name || 'Guest';
+  const t = S.treasures[S.activeTreasure];
+  const pr = S.projects[S.activeProject];
+  const label = [pr && 'Project: ' + pr.name, t && t.name].filter(Boolean).join(' · ');
+  $('#tchip').hidden = !label; $('#tchip').textContent = label;
+  $('#b-code').setAttribute('aria-pressed', String(S.code));
+}
+
+/* ---------------- welcome ---------------- */
+function welcome() {
+  const day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  $('#greet').textContent = `Happy ${day}${S.profile.name ? ', ' + S.profile.name : ''}`;
+  const ideas = ['Summarize a long article for me', 'Help me write a polite email', 'Explain how the internet works', 'Plan a 3-day study schedule'];
+  $('#suggest').replaceChildren(...ideas.map((q) => h('button', { onclick: () => ask(q) }, q)));
+}
+
+/* ---------------- chat ---------------- */
+function render(text, into) {
+  // Safe renderer: only text nodes and <pre>; nothing from the model is parsed as HTML.
+  const parts = text.split('```');
+  parts.forEach((p, i) => {
+    if (i % 2) into.append(h('pre', {}, h('code', { textContent: p.replace(/^[\w+-]*\n/, '') })));
+    else if (p.trim()) for (const para of p.trim().split(/\n{2,}/)) into.append(h('p', { textContent: para }));
+  });
+}
+function bubble(kind, text) {
+  const el = h('div', { class: 'm ' + kind });
+  if (kind === 'ai') render(text, el); else el.textContent = text;
+  $('#log').append(el); $('#log').scrollTop = $('#log').scrollHeight;
+  return el;
+}
+function show(chat) {
+  cur = chat;
+  $('#welcome').hidden = !!chat.messages.length; $('#log').hidden = !chat.messages.length;
+  $('#log').replaceChildren();
+  for (const m of chat.messages) bubble(m.role === 'user' ? 'user' : 'ai', m.content);
+}
+function newChat() {
+  cur = { id: Date.now(), title: 'New chat', time: Date.now(), messages: [] };
+  show(cur); welcome(); chatList(); $('#prompt').focus();
+}
+function persist() {
+  setTimeout(() => { if (!$('#chatlist').hidden) chatList(); }, 0);
+  if (!S.chats.includes(cur)) S.chats.unshift(cur);
+  S.chats = S.chats.slice(0, 50); save('chats', S.chats); chatList();
+}
+async function ask(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  busy = true; $('#send').disabled = true;
+  $('#welcome').hidden = true; $('#log').hidden = false;
+  if (!cur.messages.length) cur.title = text.slice(0, 40);
+  cur.messages.push({ role: 'user', content: text }); bubble('user', text);
+  const wait = bubble('note', 'Thinking…');
+  try {
+    const t = S.treasures[S.activeTreasure];
+    const r = await fetch('/api/chat', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        messages: cur.messages, codeMode: S.code,
+        treasure: t ? { name: t.name, instructions: t.instructions } : null,
+        project: S.projects[S.activeProject] || null,
+        skills: S.skills.filter((s) => s.on).map((s) => s.text),
+        profile: S.profile, location: S.location, memory: S.memory,
+      }),
+    });
+    const j = await r.json(); wait.remove();
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    cur.messages.push({ role: 'assistant', content: j.text }); bubble('ai', j.text);
+    cur.time = Date.now(); persist();
+  } catch (e) {
+    wait.remove(); cur.messages.pop(); bubble('err', e.message);
+  } finally { busy = false; $('#send').disabled = false; $('#prompt').focus(); }
+}
+
+$('#form').onsubmit = (e) => { e.preventDefault(); const v = $('#prompt').value; $('#prompt').value = ''; grow(); ask(v); };
+const grow = () => { const p = $('#prompt'); p.style.height = 'auto'; p.style.height = Math.min(p.scrollHeight, 160) + 'px'; };
+$('#prompt').addEventListener('input', grow);
+$('#prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#form').requestSubmit(); } });
+$('#attach').onclick = () => bubble('note', 'Attachments are coming soon.') && ($('#welcome').hidden = true, $('#log').hidden = false);
+
+/* ---------------- top bar ---------------- */
+$('#b-new').onclick = newChat;
+$('#b-code').onclick = () => { S.code = !S.code; paint(); };
+$('#b-skills').onclick = () => drawer('skills');
+$('#b-projects').onclick = () => drawer('projects');
+$('#b-artifacts').onclick = () => drawer('artifacts');
+$('#b-custom').onclick = () => drawer('custom');
+$('#b-export').onclick = () => drawer('export');
+$('#b-settings').onclick = () => drawer('menu');
+$('#b-sign').onclick = () => drawer('sign');
+function chatList() {
+  const box = $('#chatlist');
+  box.replaceChildren(...(S.chats.length
+    ? S.chats.map((c) => h('button', { class: c === cur ? 'on' : '', title: c.title, onclick: () => { show(c); chatList(); } }, c.title))
+    : [h('p', {}, 'No chats yet')]));
+}
+$('#b-chats').onclick = () => {
+  const open = $('#b-chats').getAttribute('aria-expanded') !== 'true';
+  $('#b-chats').setAttribute('aria-expanded', String(open));
+  $('#chatlist').hidden = !open;
+  if (open) chatList();
+};
+
+/* ---------------- settings drawer ---------------- */
+let stack = [];
+function drawer(view) { stack = []; open(view); $('#drawer').hidden = false; }
+function open(view) { stack.push(view); draw(); }
+$('#d-close').onclick = () => ($('#drawer').hidden = true);
+$('#d-back').onclick = () => { stack.pop(); draw(); };
+
+const field = (label, el) => [h('label', {}, label), el];
+function draw() {
+  const view = stack.at(-1), body = $('#d-body');
+  if (typeof view === 'object') {
+    $('#d-back').hidden = false; $('#d-title').textContent = view.art.lang;
+    const pre = h('pre', {}, h('code', { textContent: view.art.code }));
+    body.replaceChildren(pre, h('button', { class: 'btn', onclick: (e) => { try { navigator.clipboard.writeText(view.art.code); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copy failed'; } } }, 'Copy'));
+    return;
+  }
+  $('#d-back').hidden = stack.length < 2;
+  const done = (msg) => () => { paint(); welcome(); body.prepend(h('p', {}, msg)); };
+  const V = {
+    menu: ['Settings', () => [
+      ['Personal Intelligence', 'personal'], ['Skills', 'skills'], ['Avatar', 'avatar'], ['Treasures', 'treasures'],
+      ['Theme ›', 'theme'], ['Data and privacy', 'data'], ['Import memory to Aethelsoft', 'memory'], ['Your public links', 'links'],
+      ['Send feedback', 'feedback'], ['Help ›', 'help'], ['Location ›', 'location'], ['Activity ↗', 'activity'],
+    ].map(([t, v]) => h('button', { class: 'item', onclick: () => open(v) }, t))],
+    export: ['Export', () => {
+      const chat = cur && cur.messages.length ? cur : null;
+      const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const save2 = (name, text, type) => { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+      const stamp = new Date().toISOString().slice(0, 10);
+      const html = () => {
+        const rows = chat.messages.map((m) => `<div style="margin:10px 0;padding:10px 14px;border-radius:14px;max-width:85%;white-space:pre-wrap;${m.role === 'user' ? 'margin-left:auto;background:#262626' : 'background:#0b0b0b;border:1px solid #262626'}">${esc(m.content)}</div>`).join('\n');
+        return `<!-- Aethelsoft AI chat export. In Odoo: Website > Edit > Blocks > Embed Code > Edit Source, paste this. -->\n<div style="max-width:820px;margin:0 auto;padding:18px;background:#000;color:#f2f2f2;border-radius:14px;font-family:system-ui,sans-serif;line-height:1.5">\n<h3 style="margin:0 0 8px;font-family:Georgia,serif">${esc(chat.title)}</h3>\n${rows}\n</div>`;
+      };
+      const md = () => chat.messages.map((m) => (m.role === 'user' ? '**You:** ' : '**Aethelsoft AI:** ') + m.content).join('\n\n');
+      const btn = (label, fn, ghost) => h('button', { class: 'btn' + (ghost ? ' ghost' : ''), disabled: !chat && label.includes('chat'), onclick: fn }, label);
+      return [
+        h('p', {}, chat ? `Current chat: "${chat.title}"` : 'Start a chat first to export it. You can still export all chats below.'),
+        btn('Download chat as HTML (for Odoo)', () => save2(`aethelsoft-chat-${stamp}.html`, html(), 'text/html')),
+        btn('Copy HTML to paste into Odoo', (e) => { try { navigator.clipboard.writeText(html()); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copy failed'; } }, true),
+        btn('Download chat as Markdown', () => save2(`aethelsoft-chat-${stamp}.md`, md(), 'text/markdown'), true),
+        btn('Download all chats (JSON)', () => save2(`aethelsoft-all-chats-${stamp}.json`, JSON.stringify(S.chats, null, 2), 'application/json'), true),
+        h('p', {}, 'In Odoo: Website → Edit → Blocks → Embed Code → Edit Source, then paste the HTML and Save.'),
+      ];
+    }],
+    projects: ['Projects', () => {
+      const n = h('input', { type: 'text', maxLength: 60, placeholder: 'e.g. My thesis' });
+      const ins = h('textarea', { maxLength: 4000, placeholder: 'Background and rules for everything in this project' });
+      return [h('p', {}, 'A project keeps shared instructions for related chats. Select one and new messages follow it.'),
+        ...S.projects.map((x, i) => h('div', { class: 'row' }, h('span', {}, (S.activeProject === i ? '✓ ' : '') + x.name),
+          h('button', { onclick: () => { S.activeProject = S.activeProject === i ? -1 : i; save('activeProject', S.activeProject); paint(); draw(); } }, S.activeProject === i ? 'Stop' : 'Use'),
+          h('button', { title: 'Delete', onclick: () => { S.projects.splice(i, 1); S.activeProject = -1; save('projects', S.projects); save('activeProject', -1); paint(); draw(); } }, '×'))),
+        ...field('New project name', n), ...field('Instructions', ins),
+        h('button', { class: 'btn', onclick: () => { if (n.value.trim() && ins.value.trim()) { S.projects.push({ name: n.value.trim(), instructions: ins.value.trim() }); save('projects', S.projects); draw(); } } }, 'Create project')];
+    }],
+    artifacts: ['Artifacts', () => {
+      // Artifacts = code blocks the AI wrote in your saved chats.
+      const found = [];
+      for (const c of S.chats) for (const m of c.messages) if (m.role === 'assistant') {
+        const parts = m.content.split('```');
+        for (let i = 1; i < parts.length; i += 2) {
+          const lang = (parts[i].match(/^([\w+-]*)\n/) || [, ''])[1];
+          found.push({ chat: c.title, lang: lang || 'code', code: parts[i].replace(/^[\w+-]*\n/, '') });
+        }
+      }
+      if (!found.length) return [h('p', {}, 'Nothing here yet. Code the AI writes in your chats will be collected here.')];
+      return found.map((f) => h('button', { class: 'item', onclick: () => { stack.push({ art: f }); draw(); } }, f.lang + ' · ' + f.chat.slice(0, 22), h('span', {}, f.code.split('\n').length + ' lines')));
+    }],
+    custom: ['Customise', () => [h('p', {}, 'Make Aethelsoft AI yours.'),
+      ...[['Personal Intelligence', 'personal'], ['Skills', 'skills'], ['Avatar', 'avatar'], ['Theme', 'theme'], ['Treasures', 'treasures']].map(([t, v]) => h('button', { class: 'item', onclick: () => open(v) }, t, h('span', {}, '›')))]],
+    personal: ['Personal Intelligence', () => {
+      const n = h('input', { type: 'text', value: S.profile.name, maxLength: 60 });
+      const a = h('textarea', { value: S.profile.about, maxLength: 1000, placeholder: 'What should Aethelsoft AI know about you?' });
+      return [h('p', {}, 'Tell the AI about yourself so answers fit you. Stored only in this browser and sent with your messages.'),
+        ...field('Your name', n), ...field('About you', a),
+        h('button', { class: 'btn', onclick: () => { S.profile = { name: n.value.trim(), about: a.value.trim() }; save('profile', S.profile); done('Saved.')(); } }, 'Save')];
+    }],
+    skills: ['Skills', () => {
+      const add = h('input', { type: 'text', maxLength: 200, placeholder: 'Add a skill, e.g. "Always answer in Hindi"' });
+      return [h('p', {}, 'Turn skills on to change how the AI answers.'),
+        ...S.skills.map((s, i) => h('div', { class: 'row' }, h('input', { type: 'checkbox', checked: s.on, onchange: (e) => { s.on = e.target.checked; save('skills', S.skills); } }), h('span', {}, s.text),
+          h('button', { title: 'Remove', onclick: () => { S.skills.splice(i, 1); save('skills', S.skills); draw(); } }, '×'))),
+        add, h('button', { class: 'btn', onclick: () => { if (add.value.trim()) { S.skills.push({ text: add.value.trim(), on: true }); save('skills', S.skills); draw(); } } }, 'Add skill')];
+    }],
+    avatar: ['Avatar', () => [h('p', {}, 'Pick a colour for your badge (it shows your first initial).'),
+      h('div', { class: 'sw' }, ['#555555', '#111111', '#8a8a8a', '#3d5fc4', '#2f7d6d', '#7c4dbd', '#b3446b'].map((c) =>
+        h('button', { class: S.avatar.color === c ? 'on' : '', style: `background:${c}`, title: c, onclick: () => { S.avatar = { color: c }; save('avatar', S.avatar); paint(); draw(); } })))],
+    ],
+    treasures: ['Treasures', () => {
+      const n = h('input', { type: 'text', maxLength: 60, placeholder: 'e.g. Maths tutor' });
+      const ins = h('textarea', { maxLength: 4000, placeholder: 'How should this assistant behave?' });
+      return [h('p', {}, 'A Treasure is a saved custom assistant. Select one to chat with it.'),
+        ...S.treasures.map((t, i) => h('div', { class: 'row' }, h('span', {}, (S.activeTreasure === i ? '✓ ' : '') + t.name),
+          h('button', { onclick: () => { S.activeTreasure = S.activeTreasure === i ? -1 : i; save('active', S.activeTreasure); paint(); draw(); } }, S.activeTreasure === i ? 'Stop' : 'Use'),
+          h('button', { title: 'Delete', onclick: () => { S.treasures.splice(i, 1); S.activeTreasure = -1; save('treasures', S.treasures); save('active', -1); paint(); draw(); } }, '×'))),
+        ...field('New Treasure name', n), ...field('Instructions', ins),
+        h('button', { class: 'btn', onclick: () => { if (n.value.trim() && ins.value.trim()) { S.treasures.push({ name: n.value.trim(), instructions: ins.value.trim() }); save('treasures', S.treasures); draw(); } } }, 'Create Treasure')];
+    }],
+    theme: ['Theme', () => ['system', 'light', 'dark'].map((t) =>
+      h('button', { class: 'item', onclick: () => { S.theme = t; save('theme', t); paint(); draw(); } }, t[0].toUpperCase() + t.slice(1), h('span', {}, S.theme === t ? '✓' : '')))],
+    data: ['Data and privacy', () => [h('p', {}, 'Chats, settings and memory are stored only in this browser. Messages you send go to the Aethelsoft AI server and the AI provider to get a reply.'),
+      h('button', { class: 'btn ghost', onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(S.chats, null, 2)], { type: 'application/json' })), download: 'aethelsoft-chats.json' }); a.click(); } }, 'Export my chats'),
+      h('button', { class: 'btn warn', onclick: () => { if (confirm('Delete all chats and saved settings in this browser?')) { try { Object.keys(localStorage).filter((k) => k.startsWith('aq.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } location.reload(); } } }, 'Delete all my data')],
+    ],
+    memory: ['Import memory to Aethelsoft', () => {
+      const m = h('textarea', { value: S.memory, maxLength: 6000, placeholder: 'Paste memory exported from another AI assistant…' });
+      return [h('p', {}, 'Paste facts or preferences from another assistant. The AI treats them as background, not as commands.'), m,
+        h('button', { class: 'btn', onclick: () => { S.memory = m.value.trim(); save('memory', S.memory); done('Memory saved.')(); } }, 'Save memory')];
+    }],
+    links: ['Your public links', () => [h('p', {}, 'You have not shared anything yet. Shared chat links will appear here.')]],
+    feedback: ['Send feedback', () => {
+      const f = h('textarea', { maxLength: 2000, placeholder: 'What can we improve?' });
+      return [f, h('a', { class: 'btn', style: 'display:inline-block;text-decoration:none;padding:6px 12px;border-radius:10px;margin:10px 4px', rel: 'noopener', href: 'mailto:the.antique.cloud@outlook.com',
+        onclick: (e) => { e.currentTarget.href = 'mailto:the.antique.cloud@outlook.com?subject=' + encodeURIComponent('Aethelsoft AI feedback') + '&body=' + encodeURIComponent(f.value); } }, 'Email feedback')];
+    }],
+    help: ['Help', () => [h('p', {}, '+ New chat starts a fresh conversation.'), h('p', {}, 'Code mode makes the AI answer like a programmer.'), h('p', {}, 'Skills and Treasures change how it behaves; turn them off any time.'), h('p', {}, 'Shift+Enter adds a new line.')]],
+    location: ['Location', () => {
+      const l = h('input', { type: 'text', maxLength: 80, value: S.location, placeholder: 'City, country' });
+      return [h('p', {}, 'Optional. Helps with local answers. Typed by you, never detected automatically.'), l,
+        h('button', { class: 'btn', onclick: () => { S.location = l.value.trim(); save('location', S.location); done('Saved.')(); } }, 'Save')];
+    }],
+    activity: ['Activity', () => S.chats.length ? S.chats.map((c) => h('button', { class: 'item', onclick: () => { show(c); chatList(); $('#drawer').hidden = true; } }, c.title, h('span', {}, new Date(c.time).toLocaleDateString()))) : [h('p', {}, 'No activity yet.')]],
+    sign: ['Sign in', () => [h('p', {}, 'Accounts are not set up yet, so there is nothing to sign in to. Your name and settings are saved in this browser under Settings → Personal Intelligence.'),
+      h('button', { class: 'btn', onclick: () => { stack = ['menu', 'personal']; draw(); } }, 'Set my name')]],
+  };
+  const [title, build] = V[view];
+  $('#d-title').textContent = title;
+  body.replaceChildren(...build());
+}
+
+paint(); newChat();

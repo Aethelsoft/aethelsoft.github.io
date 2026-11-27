@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aethelsoft Build</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">Aethelsoft <span>Build</span></a>
+  <nav><button id="new" class="ghost" hidden>New project</button></nav>
+</header>
+
+<main id="home" class="hero">
+  <h1>What will you build today?</h1>
+  <p class="sub">Create apps and websites by chatting with AI.</p>
+  <form id="hero-form" class="box">
+    <textarea id="hero-prompt" rows="3" placeholder="Let's build a prototype..." autofocus></textarea>
+    <div class="row">
+      <button type="button" id="plan" class="ghost">Plan</button>
+      <button type="submit" class="primary">Build now</button>
+    </div>
+  </form>
+  <div class="chips" id="chips">
+    <button type="button" data-q="Build a personal portfolio website with a hero, projects grid and contact form.">Website</button>
+    <button type="button" data-q="Build a to-do list app that saves tasks in the browser.">To-do app</button>
+    <button type="button" data-q="Build a simple landing page for a coffee shop with a menu and opening hours.">Landing page</button>
+    <button type="button" data-q="Build a snake game I can play with the arrow keys.">Game</button>
+  </div>
+</main>
+
+<main id="work" class="work" hidden>
+  <section class="chat">
+    <div id="log" class="log" aria-live="polite"></div>
+    <form id="form" class="composer">
+      <textarea id="prompt" rows="2" placeholder="Ask for a change..."></textarea>
+      <div class="row">
+        <label class="mode"><input type="checkbox" id="plan-mode"> Plan only</label>
+        <button type="submit" id="send" class="primary">Send</button>
+      </div>
+    </form>
+  </section>
+  <section class="view">
+    <div class="tabs">
+      <button id="t-prev" class="on">Preview</button>
+      <button id="t-code">Code</button>
+      <span class="grow"></span>
+      <button id="dl" class="ghost">Download</button>
+    </div>
+    <iframe id="frame" title="Preview" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+    <div id="code" class="code" hidden>
+      <ul id="files"></ul>
+      <div class="ed"><textarea id="editor" spellcheck="false"></textarea><button id="run" class="primary">Save &amp; run</button></div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

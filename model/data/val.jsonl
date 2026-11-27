@@ -1,0 +1,1 @@
+{"messages": [{"role": "user", "content": "Write a Python function that reverses a string."}, {"role": "assistant", "content": "```python\ndef reverse(s: str) -> str:\n    return s[::-1]\n```\n\nThe slice `[::-1]` walks the string backwards, so `reverse(\"abc\")` returns `\"cba\"`."}]}

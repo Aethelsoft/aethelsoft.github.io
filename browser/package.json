@@ -1,0 +1,14 @@
+{
+  "name": "aethelsoft",
+  "productName": "Aethelsoft",
+  "version": "0.1.0",
+  "description": "Aethelsoft: a minimal Chromium-based browser (Electron) with a built-in Aethelsoft AI panel (powered by Claude) that can summarize pages, answer questions and, in Agent mode, click, type and navigate for you.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

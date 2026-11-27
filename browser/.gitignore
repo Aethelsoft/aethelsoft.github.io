@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.pem
+# Google service-account keys must never be committed
+service-account*.json
+account-server/*.key.json
