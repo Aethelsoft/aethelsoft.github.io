@@ -4,55 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://api.anthropic.com">
-<title>Aethelsoft AI</title>
-<link rel="stylesheet" href="style.css">
+<title>Aethelsoft Console</title>
+<link rel="stylesheet" href="console.css">
 </head>
 <body>
-<div class="app">
-  <aside class="side">
-    <div class="brand"><img class="logo" src="logo.png" alt="Aethelsoft logo"><b>Aethelsoft</b></div>
-    <nav class="actions">
-      <button id="b-new">+ New chat</button>
-      <button id="b-code" aria-pressed="false">&lt;/&gt; Code mode</button>
-      <button id="b-skills">Skills</button>
-      <button id="b-projects">Projects</button>
-      <button id="b-automate">Automate</button>
-      <button id="b-plugins">Plugins</button>
-      <button id="b-connectors">Connectors</button>
-      <button id="b-env">Env</button>
-      <a class="navlink" href="console/">Console</a>
-      <button id="b-artifacts">Artifacts</button>
-      <button id="b-custom">Customise</button>
-      <button id="b-export">Export</button>
-      <button id="b-chats" aria-expanded="false">Chats ›</button>
-      <div id="chatlist" class="chatlist" hidden></div>
-    </nav>
-    <div class="bottom">
-      <div class="me"><span class="dot" id="brand-dot"></span><span id="me-name"></span></div>
-      <button id="b-settings">Settings</button>
-      <button id="b-sign" class="solid">Sign in</button>
-    </div>
-  </aside>
-
-  <main class="stage">
-    <div class="title">✦ Aethelsoft AI <span id="tchip" class="tchip" hidden></span></div>
-    <section id="welcome" class="welcome">
-      <h1 id="greet"></h1>
-      <div id="suggest" class="suggest"></div>
-    </section>
-    <section id="log" class="log" aria-live="polite" hidden></section>
-    <form id="form" class="reply">
-      <button type="button" id="attach" title="Attach (coming soon)">+</button>
-      <textarea id="prompt" rows="1" placeholder="Reply to Aethelsoft AI…"></textarea>
-      <button type="submit" id="send" title="Send">↑</button>
-    </form>
+<div class="wrap">
+  <nav class="nav">
+    <a class="brand" href="./"><img src="logo.png" alt=""><b>Aethelsoft</b></a>
+    <button data-tab="key">Add API key</button>
+    <button data-tab="build">Build AI agent</button>
+    <button data-tab="agents">Agents</button>
+    <button data-tab="messages">Messages</button>
+    <button data-tab="resources">Resources</button>
+  </nav>
+  <main class="main">
+    <h1 id="title"></h1>
+    <section id="view"></section>
   </main>
 </div>
-
-<aside id="drawer" class="drawer" hidden>
-  <div class="dhead"><button id="d-back" hidden>‹</button><b id="d-title">Settings</b><button id="d-close">×</button></div>
-  <div id="d-body" class="dbody"></div>
-</aside>
 <script src="app.js"></script>
 </body>
 </html>
