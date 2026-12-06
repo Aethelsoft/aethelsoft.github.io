@@ -79,3 +79,5 @@ pre{margin:8px 0;padding:10px 12px;overflow:auto;border-radius:10px;background:v
 
 .side .brand .logo,.me .dot{box-shadow:0 0 0 1px #262626}
 .btn,.dbody .btn{color:var(--on)}
+
+.dbody select,.dbody input[type=time]{width:100%;padding:8px 10px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;font:inherit}

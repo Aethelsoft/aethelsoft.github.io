@@ -26,7 +26,8 @@ const S = {
   ]),
   treasures: load('treasures', []),
   activeTreasure: load('active', -1),
-  projects: load('projects', []),          // {name, instructions}
+  projects: load('projects', []),
+  automations: load('automations', []),   // {name, when:'manual'|'daily'|'weekly', at:'HH:MM', prompt, lastDate}          // {name, instructions}
   activeProject: load('activeProject', -1),
   chats: load('chats', []),     // {id, title, time, messages:[{role,content}]}
   code: false,
@@ -128,6 +129,7 @@ $('#b-new').onclick = newChat;
 $('#b-code').onclick = () => { S.code = !S.code; paint(); };
 $('#b-skills').onclick = () => drawer('skills');
 $('#b-projects').onclick = () => drawer('projects');
+$('#b-automate').onclick = () => drawer('automate');
 $('#b-artifacts').onclick = () => drawer('artifacts');
 $('#b-custom').onclick = () => drawer('custom');
 $('#b-export').onclick = () => drawer('export');
@@ -189,6 +191,23 @@ function draw() {
         btn('Download all chats (JSON)', () => save2(`aethelsoft-all-chats-${stamp}.json`, JSON.stringify(S.chats, null, 2), 'application/json'), true),
         h('p', {}, 'In Odoo: Website → Edit → Blocks → Embed Code → Edit Source, then paste the HTML and Save.'),
       ];
+    }],
+    automate: ['Automate', () => {
+      const name = h('input', { type: 'text', maxLength: 60, placeholder: 'e.g. Morning news summary' });
+      const when = h('select', {}, h('option', { value: 'manual' }, 'Run manually'), h('option', { value: 'daily' }, 'Every day'), h('option', { value: 'weekly' }, 'Every Monday'));
+      const at = h('input', { type: 'time', value: '09:00' });
+      const ins = h('textarea', { maxLength: 2000, placeholder: 'What should Aethelsoft AI do each time?' });
+      return [h('p', {}, 'An automation sends your instructions to the AI as a new chat, on a schedule. Scheduled runs happen while this page is open in a tab.'),
+        ...S.automations.map((a, i) => h('div', { class: 'row' }, h('span', {}, a.name + ' · ' + autoLabel(a)),
+          h('button', { onclick: () => runAuto(a) }, 'Run'),
+          h('button', { title: 'Delete', onclick: () => { S.automations.splice(i, 1); saveAuto(); draw(); } }, '×'))),
+        ...field('Name', name), ...field('When', when), ...field('Time (for daily or weekly)', at), ...field('Instructions', ins),
+        h('button', { class: 'btn', onclick: () => {
+          if (name.value.trim() && ins.value.trim()) {
+            S.automations.push({ name: name.value.trim(), when: when.value, at: at.value || '09:00', prompt: ins.value.trim(), lastDate: '' });
+            saveAuto(); draw();
+          }
+        } }, 'Create automation')];
     }],
     projects: ['Projects', () => {
       const n = h('input', { type: 'text', maxLength: 60, placeholder: 'e.g. My thesis' });
@@ -274,5 +293,31 @@ function draw() {
   $('#d-title').textContent = title;
   body.replaceChildren(...build());
 }
+
+
+/* ---------------- automations ---------------- */
+function autoLabel(a) {
+  return a.when === 'daily' ? 'daily at ' + a.at : a.when === 'weekly' ? 'Mondays at ' + a.at : 'manual';
+}
+function saveAuto() { save('automations', S.automations); }
+function runAuto(a) {
+  if (busy) { alert('Wait for the current reply to finish, then run this again.'); return; }
+  $('#drawer').hidden = true;
+  newChat();
+  ask(a.prompt);
+}
+function dueNow(a, now) {
+  if (a.when === 'manual' || a.at !== now.toTimeString().slice(0, 5) || a.lastDate === now.toDateString()) return false;
+  return a.when === 'daily' || (a.when === 'weekly' && now.getDay() === 1);
+}
+setInterval(() => {
+  if (busy) return;
+  const now = new Date();
+  const due = S.automations.find((a) => dueNow(a, now));
+  if (!due) return;
+  due.lastDate = now.toDateString();
+  saveAuto();
+  runAuto(due);
+}, 30000);
 
 paint(); newChat();

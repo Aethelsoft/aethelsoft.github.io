@@ -21,3 +21,7 @@ Env: `PORT`, `MODEL`, `MAX_PER_HOUR` (per-IP limit, default 60), `MOCK=1`.
 - Model replies are rendered as text, never as HTML.
 - Not built yet: sign-in/accounts, attachments, public links, streaming replies. Add auth or a spending cap before putting it online.
 - To use your own model, change the single `fetch` in `chat()` in `server.js`.
+
+## Automate
+Automate sends your saved instructions to the AI as a new chat, when you press Run or on a schedule (every day or every Monday at a time you pick).
+Scheduled runs only happen while this page is open in a browser tab. Automations are stored in this browser only.
