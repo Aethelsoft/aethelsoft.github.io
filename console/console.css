@@ -1,0 +1,43 @@
+/* Aethelsoft Console: light theme. White cards, black buttons. */
+:root{--bg:#f4f4f2;--side:#ebebe8;--card:#ffffff;--ink:#111111;--muted:#5f5f5b;--line:#dcdcd8;--field:#ffffff;--shadow:0 1px 2px rgba(0,0,0,.05)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+.wrap{display:flex;min-height:100vh}
+.nav{width:240px;flex:none;display:flex;flex-direction:column;gap:6px;padding:20px 14px;background:var(--side);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;padding:4px 8px 16px;font:700 18px Georgia,serif}
+.brand img{width:36px;height:36px;border-radius:9px}
+button{font:inherit;color:#fff;background:#111111;border:1px solid #111111;border-radius:10px;padding:9px 14px;cursor:pointer;text-align:left;transition:background .15s,opacity .15s}
+button:hover{background:#2b2b2b;border-color:#2b2b2b}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:2px solid #111;outline-offset:2px}
+.nav button{width:100%}
+.nav button.on{box-shadow:0 0 0 2px #ffffff inset,0 0 0 3px #111111}
+button.primary{font-weight:600}
+.main{flex:1;min-width:0;max-width:880px;padding:40px 44px}
+h1{font:600 30px/1.2 Georgia,"Iowan Old Style",serif;margin:0 0 8px;letter-spacing:-.01em}
+.lede{margin:0 0 26px;color:var(--muted);max-width:620px}
+label{display:flex;flex-direction:column;gap:6px;margin:14px 0;color:var(--muted);font-size:13px;font-weight:500}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--field);border:1px solid #cfcfca;border-radius:10px;padding:10px 12px;outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:#111}
+textarea{resize:vertical}
+.row{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
+.card{display:block;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:12px 0;box-shadow:var(--shadow);color:var(--ink)}
+a.card{text-decoration:none}
+a.card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.card b{font-size:16px}
+.card p{margin:8px 0 0}
+.muted{color:var(--muted)}
+.out{white-space:pre-wrap;word-wrap:break-word;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0;min-height:52px;box-shadow:var(--shadow)}
+.out.small{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+p{margin:10px 0}
+h2{font:600 17px/1.3 Georgia,"Iowan Old Style",serif;margin:26px 0 6px}
+.steps{margin:6px 0 4px;padding-left:20px;color:var(--muted)}
+.steps li{margin:4px 0}
+@media(max-width:700px){
+  .wrap{flex-direction:column}
+  .nav{width:auto;flex-direction:row;flex-wrap:wrap;gap:8px;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:0 6px 0 0;font-size:16px}
+  .nav button{width:auto}
+  .main{padding:24px 16px}
+  h1{font-size:26px}
+}
