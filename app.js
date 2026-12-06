@@ -44,7 +44,6 @@ const views = {
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: () => { if (k.value.trim()) { save('apikey', k.value.trim()); show('key'); } } }, 'Save key'),
         ...(has ? [h('button', { onclick: () => { save('apikey', ''); show('key'); } }, 'Remove key')] : [])),
-      h('p', { class: 'muted' }, 'Get a key at console.anthropic.com.'),
     ];
   } },
   build: { title: 'Build AI agent', build() {
@@ -97,7 +96,7 @@ const views = {
       ['Anthropic Console', 'https://console.anthropic.com', 'Create keys and see usage'],
       ['API documentation', 'https://docs.claude.com', 'How the Messages API works'],
       ['Pricing', 'https://www.anthropic.com/pricing', 'What each model costs'],
-      ['Aethelsoft AI chat', 'chat/', 'The chat page on this site'],
+      ['Aethelsoft AI chat', 'chat/', 'The AI chat page on this site'],
     ].map(([t, u, d]) => h('a', { class: 'card', href: u, target: '_blank', rel: 'noopener' }, h('b', {}, t), h('span', { class: 'muted' }, ' — ' + d)));
   } },
 };
