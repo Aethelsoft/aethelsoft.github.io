@@ -22,6 +22,6 @@ Each folder has its own README. Never commit API keys: `.env` is git-ignored.
 Written and tested in a browser in demo mode. The Electron browser and the model training scripts have **not** been run end to end yet.
 
 ## Live chat on the website
-`chat/` is the Aethelsoft AI page served by GitHub Pages at https://aethelsoft.github.io/chat/
+The main page is the Aethelsoft AI chat served by GitHub Pages at https://aethelsoft.github.io/
 It has no server: each visitor pastes their own Anthropic key under Settings → API key. The key is saved only in that visitor's browser and sent only to api.anthropic.com. No key is stored in the code.
 Automations run only while the page is open.
