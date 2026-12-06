@@ -81,3 +81,6 @@ pre{margin:8px 0;padding:10px 12px;overflow:auto;border-radius:10px;background:v
 .btn,.dbody .btn{color:var(--on)}
 
 .dbody select,.dbody input[type=time]{width:100%;padding:8px 10px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;font:inherit}
+
+.side .actions a.navlink{display:block;padding:6px 12px;border-radius:10px;color:var(--muted);text-decoration:none}
+.side .actions a.navlink:hover{color:var(--text);background:var(--line)}
